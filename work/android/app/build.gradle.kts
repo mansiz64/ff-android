@@ -110,9 +110,7 @@ val qnnStage by tasks.registering {
     }
 }
 
-tasks.named("preBuild") {
-    dependsOn(qnnStage)
-}
+
 
 // Optional matching native binaries for Kotlin/UI-only builds without the Qualcomm SDK.
 // Supply a directory containing arm64-v8a/libffnative.so and its runtime dependencies.
@@ -121,7 +119,12 @@ if (prebuiltNativeDir != null) {
     require(File(prebuiltNativeDir, "arm64-v8a/libffnative.so").isFile) {
         "prebuiltNativeDir must contain arm64-v8a/libffnative.so"
     }
+if (prebuiltNativeDir == null) {
+    tasks.named("preBuild") {
+        dependsOn(qnnStage)
+    }
 }
+
 
 android {
     namespace = "com.facefusion.mobile"
