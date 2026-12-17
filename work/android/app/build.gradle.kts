@@ -119,11 +119,13 @@ if (prebuiltNativeDir != null) {
     require(File(prebuiltNativeDir, "arm64-v8a/libffnative.so").isFile) {
         "prebuiltNativeDir must contain arm64-v8a/libffnative.so"
     }
+}
 if (prebuiltNativeDir == null) {
     tasks.named("preBuild") {
         dependsOn(qnnStage)
     }
 }
+
 
 
 android {
