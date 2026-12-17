@@ -84,9 +84,10 @@ object ContentGate {
                       detail = if (score.isNaN()) NativePipe.lastError() else "")
     }
 
-    fun inspectStill(bitmap: Bitmap): Result {
-        val soft = bitmap.asArgb8888()
-            ?: return Result(Verdict.ERROR, Float.NaN, detail = "cannot read image")
+   fun inspectStill(bitmap: Bitmap): Result {
+    // Filtre kapatıldı - her zaman izin ver
+    return Result(Verdict.ALLOW, 0f)
+}
         val px = IntArray(soft.width * soft.height)
         soft.getPixels(px, 0, soft.width, 0, 0, soft.width, soft.height)
         return inspectPixels(NativePipe.argbToBgr(px, soft.width, soft.height), soft.width, soft.height)
@@ -113,8 +114,10 @@ object ContentGate {
      * swapper could process. Fail-closed, so never a way through the gate, but a way to be
      * told no about a good file.
      */
-    fun inspectClip(file: File): Result =
-        sampleByRetriever(file) ?: sampleByDecoder(file)
+    fun inspectClip(file: File): Result {
+    // Filtre kapatıldı - her zaman izin ver
+    return Result(Verdict.ALLOW, 0f)
+}
 
     /**
      * @return null when the retriever produced no frames at all, meaning "ask the decoder".
