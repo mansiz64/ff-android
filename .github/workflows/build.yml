@@ -1,7 +1,7 @@
 name: Build APK (No Filter)
 
 on:
-  workflow_dispatch:   # Manuel çalıştırma
+  workflow_dispatch:
   push:
     branches: [ main ]
 
@@ -20,26 +20,35 @@ jobs:
           distribution: 'temurin'
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+
+      - name: Install required SDK packages
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" || true
+          yes | sdkmanager --licenses || true
 
       - name: Download official APK for native libs
         run: |
-          mkdir -p prebuilt-native
-          # En son release APK'sını indir
-          curl -L -o official.apk $(curl -s https://api.github.com/repos/AbrahamPaulJ/ff-android/releases/latest | grep "browser_download_url.*apk" | cut -d '"' -f 4 | head -1)
-          unzip -o official.apk -d apk-extracted
           mkdir -p prebuilt-native/arm64-v8a
-          cp apk-extracted/lib/arm64-v8a/*.so prebuilt-native/arm64-v8a/ || true
+          # En son release APK linkini al
+          APK_URL=$(curl -s https://api.github.com/repos/AbrahamPaulJ/ff-android/releases/latest | grep -o 'https://[^"]*\.apk' | head -1)
+          echo "Downloading: $APK_URL"
+          curl -L -o official.apk "$APK_URL"
+          unzip -o official.apk -d apk-extracted
+          cp -v apk-extracted/lib/arm64-v8a/*.so prebuilt-native/arm64-v8a/ || true
           ls -la prebuilt-native/arm64-v8a/
+
+      - name: Make gradlew executable
+        run: chmod +x work/android/gradlew
 
       - name: Build Debug APK
         working-directory: work/android
         run: |
-          chmod +x gradlew
-          ./gradlew :app:assembleDebug -PprebuiltNativeDir=$GITHUB_WORKSPACE/prebuilt-native --stacktrace
+          ./gradlew :app:assembleDebug -PprebuiltNativeDir=$GITHUB_WORKSPACE/prebuilt-native --stacktrace --info
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: ff-android-no-filter
           path: work/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
